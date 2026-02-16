@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator's Bank</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(160deg,#0050ff,#0090ff);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.phone{
+    width:360px;
+    height:700px;
+    background:white;
+    border-radius:40px;
+    overflow:hidden;
+    box-shadow:0 20px 50px rgba(0,0,0,0.3);
+    position:relative;
+}
+
+.top{
+    background:linear-gradient(160deg,#0050ff,#0090ff);
+    color:white;
+    padding:25px;
+    height:150px;
+}
+
+.top h2{
+    margin-top:50px;
+}
+
+.content{
+    padding:20px;
+    height:450px;
+    overflow-y:auto;
+}
+
+.card{
+    background:#f3f3f3;
+    padding:20px;
+    border-radius:20px;
+    margin-bottom:20px;
+}
+
+.saldo{
+    font-size:26px;
+    font-weight:bold;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:15px;
+    background:#0050ff;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+input{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:15px;
+    border:1px solid #ccc;
+}
+
+.nav{
+    position:absolute;
+    bottom:0;
+    width:100%;
+    display:flex;
+    justify-content:space-around;
+    background:#eee;
+    padding:10px 0;
+}
+
+.nav button{
+    background:none;
+    color:black;
+}
+
+.auth{
+    padding:30px;
+}
+.link{
+    margin-top:10px;
+    text-align:center;
+    color:#0050ff;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="phone">
+
+<!-- LOGIN -->
+<div id="login" class="auth">
+    <h2>Creator's Bank</h2>
+    <input id="loginUser" placeholder="Usuário">
+    <input id="loginPass" type="password" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+    <div class="link" onclick="mostrarCadastro()">Criar conta</div>
+</div>
+
+<!-- CADASTRO -->
+<div id="cadastro" class="auth" style="display:none;">
+    <h2>Criar Conta</h2>
+    <input id="newUser" placeholder="Usuário">
+    <input id="newPass" type="password" placeholder="Senha">
+    <button onclick="cadastrar()">Cadastrar</button>
+    <div class="link" onclick="mostrarLogin()">Já tenho conta</div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+    <div class="top">
+        <h2 id="boasvindas"></h2>
+    </div>
+
+    <div class="content">
+
+        <!-- INICIO -->
+        <div id="inicio">
+            <div class="card">
+                <div>Saldo disponível</div>
+                <div class="saldo">R$ <span id="saldo">0.00</span></div>
+            </div>
+        </div>
+
+        <!-- TRABALHAR -->
+        <div id="trabalhar" style="display:none;">
+            <div class="card">
+                <h3>Missões</h3>
+                <button onclick="ganhar(10)">Estudar 30 min (+R$10)</button>
+                <button onclick="ganhar(15)">Ajudar em casa (+R$15)</button>
+                <button onclick="ganhar(8)">Ler livro (+R$8)</button>
+                <button onclick="ganhar(20)">Exercício físico (+R$20)</button>
+            </div>
+        </div>
+
+        <!-- PIX -->
+        <div id="pix" style="display:none;">
+            <div class="card">
+                <h3>Enviar PIX</h3>
+                <input id="pixChave" placeholder="Chave PIX do destinatário">
+                <input id="pixValor" type="number" placeholder="Valor">
+                <button onclick="enviarPix()">Enviar PIX</button>
+            </div>
+
+            <div class="card">
+                <h3>Minha chave PIX</h3>
+                <input id="minhaChave" placeholder="Cadastrar minha chave">
+                <button onclick="salvarChave()">Salvar chave</button>
+                <p id="chaveAtual"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav">
+        <button onclick="mostrarInicio()">Início</button>
+        <button onclick="mostrarTrabalhar()">Trabalhar</button>
+        <button onclick="mostrarPix()">PIX</button>
+        <button onclick="logout()">Sair</button>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+let usuarioAtual = null
+
+function mostrarCadastro(){
+    login.style.display="none"
+    cadastro.style.display="block"
+}
+
+function mostrarLogin(){
+    cadastro.style.display="none"
+    login.style.display="block"
+}
+
+function cadastrar(){
+    let user=newUser.value
+    let pass=newPass.value
+
+    if(!user || !pass){
+        alert("Preencha tudo")
+        return
+    }
+
+    if(localStorage.getItem("user_"+user)){
+        alert("Usuário já existe")
+        return
+    }
+
+    localStorage.setItem("user_"+user,JSON.stringify({
+        senha:pass,
+        saldo:0,
+        chavePix:null
+    }))
+
+    alert("Conta criada!")
+    mostrarLogin()
+}
+
+function login(){
+    let user=loginUser.value
+    let pass=loginPass.value
+    let dados=localStorage.getItem("user_"+user)
+
+    if(!dados){
+        alert("Usuário não encontrado")
+        return
+    }
+
+    dados=JSON.parse(dados)
+
+    if(dados.senha!==pass){
+        alert("Senha incorreta")
+        return
+    }
+
+    usuarioAtual=user
+    abrirApp()
+}
+
+function abrirApp(){
+    login.style.display="none"
+    cadastro.style.display="none"
+    app.style.display="block"
+    atualizar()
+}
+
+function atualizar(){
+    let dados=JSON.parse(localStorage.getItem("user_"+usuarioAtual))
+    saldo.innerText=dados.saldo.toFixed(2)
+    boasvindas.innerText="Olá, "+usuarioAtual
+
+    if(dados.chavePix){
+        chaveAtual.innerText="Sua chave: "+dados.chavePix
+    }
+}
+
+function ganhar(valor){
+    let dados=JSON.parse(localStorage.getItem("user_"+usuarioAtual))
+    dados.saldo+=valor
+    localStorage.setItem("user_"+usuarioAtual,JSON.stringify(dados))
+    atualizar()
+}
+
+function salvarChave(){
+    let chave=minhaChave.value
+    if(!chave){
+        alert("Digite uma chave válida")
+        return
+    }
+
+    let dados=JSON.parse(localStorage.getItem("user_"+usuarioAtual))
+    dados.chavePix=chave
+    localStorage.setItem("user_"+usuarioAtual,JSON.stringify(dados))
+    atualizar()
+    alert("Chave PIX cadastrada!")
+}
+
+function enviarPix(){
+    let chave=pixChave.value
+    let valor=Number(pixValor.value)
+
+    if(!chave || !valor || valor<=0){
+        alert("Dados inválidos")
+        return
+    }
+
+    let remetente=JSON.parse(localStorage.getItem("user_"+usuarioAtual))
+
+    if(remetente.saldo<valor){
+        alert("Saldo insuficiente")
+        return
+    }
+
+    let destinatarioKey=null
+
+    for(let i=0;i<localStorage.length;i++){
+        let key=localStorage.key(i)
+        if(key.startsWith("user_")){
+            let user=JSON.parse(localStorage.getItem(key))
+            if(user.chavePix===chave){
+                destinatarioKey=key
+                break
+            }
+        }
+    }
+
+    if(!destinatarioKey){
+        alert("Chave PIX não encontrada")
+        return
+    }
+
+    let destinatario=JSON.parse(localStorage.getItem(destinatarioKey))
+
+    remetente.saldo-=valor
+    destinatario.saldo+=valor
+
+    localStorage.setItem("user_"+usuarioAtual,JSON.stringify(remetente))
+    localStorage.setItem(destinatarioKey,JSON.stringify(destinatario))
+
+    atualizar()
+
+    alert("PIX enviado com sucesso!")
+}
+
+function mostrarInicio(){
+    inicio.style.display="block"
+    trabalhar.style.display="none"
+    pix.style.display="none"
+}
+
+function mostrarTrabalhar(){
+    inicio.style.display="none"
+    trabalhar.style.display="block"
+    pix.style.display="none"
+}
+
+function mostrarPix(){
+    inicio.style.display="none"
+    trabalhar.style.display="none"
+    pix.style.display="block"
+}
+
+function logout(){
+    location.reload()
+}
+
+</script>
+
+</body>
+</html>
